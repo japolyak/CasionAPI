@@ -1,0 +1,62 @@
+@host = http://localhost:5050
+# alice:password1
+@alice = Basic YWxpY2U6cGFzc3dvcmQx
+# bob:password2
+@bob = Basic Ym9iOnBhc3N3b3JkMg==
+
+### List games (public)
+GET {{host}}/api/games
+
+### Place a bet as alice -> 200
+POST {{host}}/api/bets
+Authorization: {{alice}}
+Content-Type: application/json
+
+{ "gameId": 1, "amount": 10 }
+
+### Same game again within an hour -> 400 bet_limit_exceeded
+POST {{host}}/api/bets
+Authorization: {{alice}}
+Content-Type: application/json
+
+{ "gameId": 1, "amount": 5 }
+
+### Non-positive amount -> 400 invalid_amount
+POST {{host}}/api/bets
+Authorization: {{alice}}
+Content-Type: application/json
+
+{ "gameId": 2, "amount": 0 }
+
+### Unknown game -> 400 game_not_found
+POST {{host}}/api/bets
+Authorization: {{alice}}
+Content-Type: application/json
+
+{ "gameId": 99, "amount": 10 }
+
+### No auth -> 401
+POST {{host}}/api/bets
+Content-Type: application/json
+
+{ "gameId": 1, "amount": 10 }
+
+### Wrong password -> 401
+GET {{host}}/api/my-bets
+Authorization: Basic YWxpY2U6d3Jvbmc=
+
+### My bets (alice)
+GET {{host}}/api/my-bets
+Authorization: {{alice}}
+
+### My bets (bob) -> only bob's
+GET {{host}}/api/my-bets
+Authorization: {{bob}}
+
+### Bets for game 1
+GET {{host}}/api/games/1/bets
+Authorization: {{bob}}
+
+### Bets for unknown game -> 404
+GET {{host}}/api/games/99/bets
+Authorization: {{bob}}
